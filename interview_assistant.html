@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assistente de Entrevista</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #222;
+    --border: #2e2e2e; --text: #f0ede6; --muted: #888;
+    --accent: #c8f55a; --accent-dark: #9fc42e;
+    --danger: #ff5c5c; --info: #5cc8ff; --radius: 10px;
+  }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; padding: 2rem 1rem;
+  }
+  .wrapper { width: 100%; max-width: 680px; }
+  header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+  header h1 { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+  header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .badge {
+    display: inline-block; font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; padding: 2px 8px; border-radius: 4px;
+    background: var(--surface2); color: var(--accent);
+    border: 1px solid var(--border); margin-bottom: 10px; letter-spacing: 0.05em;
+  }
+  .tip {
+    font-size: 12px; color: var(--muted); background: var(--surface);
+    border: 1px solid var(--border); border-left: 3px solid var(--info);
+    border-radius: var(--radius); padding: 10px 14px; margin-bottom: 1.5rem; line-height: 1.6;
+  }
+  .tip strong { color: var(--info); font-weight: 500; }
+  #micBtn {
+    width: 100%; padding: 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--text); font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 15px; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; margin-bottom: 1.5rem; transition: border-color 0.2s, background 0.2s;
+  }
+  #micBtn:hover { background: var(--surface2); border-color: #444; }
+  #micBtn.recording { border-color: var(--danger); color: var(--danger); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .recording .dot { background: var(--danger); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 12px; }
+  .card-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+  .label-en { color: var(--info); }
+  .label-pt { color: #5cffb8; }
+  .label-resp { color: var(--accent); }
+  .card-text { font-size: 15px; line-height: 1.65; color: var(--text); min-height: 44px; }
+  .card-text.empty { color: var(--muted); font-style: italic; font-size: 13px; }
+  .response-card { border-color: #3a3a1a; background: #1c1c0f; }
+  .response-card .card-text { font-size: 16px; color: #e8f5b0; }
+  .copy-btn {
+    margin-top: 12px; padding: 8px 16px; background: transparent;
+    border: 1px solid #3a3a1a; border-radius: 6px; color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; cursor: pointer;
+  }
+  .copy-btn:hover { background: #2a2a0a; }
+  #status { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; min-height: 18px; }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 1.5rem 0 1rem; color: var(--muted); font-size: 12px; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .text-input-row { display: flex; gap: 8px; }
+  textarea {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;
+    padding: 12px; resize: vertical; min-height: 80px; outline: none;
+  }
+  textarea:focus { border-color: #444; }
+  textarea::placeholder { color: var(--muted); }
+  .send-btn {
+    padding: 0 18px; background: var(--accent); border: none;
+    border-radius: var(--radius); color: #1a1a00;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;
+    font-weight: 500; cursor: pointer; align-self: flex-end; height: 44px;
+  }
+  .send-btn:hover { background: var(--accent-dark); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="badge">INTERVIEW ASSISTANT — GEMINI FREE</div>
+    <h1>Assistente de Entrevista em Inglês</h1>
+    <p>Grave o entrevistador → entenda em português → leia a resposta em inglês</p>
+  </header>
+
+  <div class="tip">
+    <strong>Como usar com Google Meet:</strong> Use fone de ouvido. Quando o entrevistador falar, clique em <em>Gravar</em>. O microfone capta o som que sai pelo fone. Clique em <em>Parar</em> para processar. Ou cole a pergunta manualmente no campo abaixo.
+  </div>
+
+  <div class="card" id="keySetup">
+    <div class="card-label label-en">Chave Gemini (fica só neste navegador)</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Crie em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--info);">aistudio.google.com/apikey</a></p>
+    <div class="text-input-row" style="align-items:stretch;">
+      <input type="password" id="apiKeyInput" placeholder="Cole a chave e clique em Salvar"
+        style="flex:1;padding:12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;outline:none;" />
+      <button type="button" class="send-btn" onclick="saveApiKey()">Salvar</button>
+    </div>
+    <p id="keyHint" style="font-size:11px;color:var(--muted);margin-top:8px;"></p>
+  </div>
+  <p id="keyOkBar" style="display:none;font-size:12px;color:var(--muted);margin-bottom:1rem;">
+    Chave Gemini configurada.
+    <button type="button" onclick="clearApiKey()" style="background:none;border:none;color:var(--info);cursor:pointer;text-decoration:underline;padding:0;font-size:inherit;">Trocar chave</button>
+  </p>
+
+  <button id="micBtn" onclick="toggleRecording()">
+    <span class="dot" id="dot"></span>
+    <span id="btnText">Gravar entrevistador</span>
+  </button>
+
+  <div class="card">
+    <div class="card-label label-en">🎙 O que o entrevistador disse (EN)</div>
+    <div class="card-text empty" id="transcriptText">Aguardando gravação...</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label label-pt">🇧🇷 Tradução em português</div>
+    <div class="card-text empty" id="translationText">A tradução aparecerá aqui...</div>
+  </div>
+
+  <div class="card response-card">
+    <div class="card-label label-resp">✦ Sua resposta sugerida (EN) — leia em voz alta</div>
+    <div class="card-text empty" id="responseText">A resposta em inglês aparecerá aqui...</div>
+    <button class="copy-btn" id="copyBtn" style="display:none" onclick="copyResponse()">Copiar resposta</button>
+  </div>
+
+  <div id="status"></div>
+
+  <div class="divider">ou cole a pergunta manualmente</div>
+
+  <div class="text-input-row">
+    <textarea id="manualInput" placeholder="Cole ou digite aqui o que o entrevistador perguntou em inglês... (Ctrl+Enter para enviar)"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="processManual()">Traduzir →</button>
+  </div>
+</div>
+
+<script>
+  const LS_GEMINI = 'interview_assistant_gemini_key';
+  function getApiKey() { return localStorage.getItem(LS_GEMINI) || ''; }
+  function saveApiKey() {
+    const v = document.getElementById('apiKeyInput').value.trim();
+    if (!v) { setStatus('Cole a chave acima e clique em Salvar.'); return; }
+    localStorage.setItem(LS_GEMINI, v);
+    document.getElementById('apiKeyInput').value = '';
+    document.getElementById('keyHint').textContent = 'Salvo. Teste gravar ou o campo de texto abaixo.';
+    refreshKeyUi();
+  }
+  function clearApiKey() {
+    localStorage.removeItem(LS_GEMINI);
+    document.getElementById('keyHint').textContent = '';
+    refreshKeyUi();
+  }
+  function refreshKeyUi() {
+    const ok = !!getApiKey();
+    document.getElementById('keySetup').style.display = ok ? 'none' : 'block';
+    document.getElementById('keyOkBar').style.display = ok ? 'block' : 'none';
+  }
+
+  const GEMINI_URL = () => `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${getApiKey()}`;
+
+  let mediaRecorder = null, audioChunks = [], isRecording = false, stream = null;
+
+  async function toggleRecording() {
+    if (!isRecording) await startRecording(); else stopRecording();
+  }
+
+  async function startRecording() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = processAudio;
+      mediaRecorder.start();
+      isRecording = true;
+      document.getElementById('micBtn').classList.add('recording');
+      document.getElementById('btnText').textContent = 'Parar gravação';
+      setStatus('Gravando...');
+      setEmpty('transcriptText', 'Gravando...');
+      setEmpty('translationText', 'Aguardando...');
+      setEmpty('responseText', 'Aguardando...');
+      document.getElementById('copyBtn').style.display = 'none';
+    } catch(e) {
+      setStatus('Erro no microfone — use o campo de texto abaixo.');
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+      stream.getTracks().forEach(t => t.stop());
+    }
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('btnText').textContent = 'Gravar entrevistador';
+    setStatus('Processando áudio...');
+  }
+
+  async function processAudio() {
+    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+    const base64 = await blobToBase64(blob);
+    setStatus('Transcrevendo com Gemini...');
+
+    const body = {
+      contents: [{
+        parts: [
+          {
+            text: `You are a real-time interview assistant for a Brazilian candidate in an English job interview.
+
+Listen to this audio and:
+1. Transcribe exactly what the interviewer said in English
+2. Translate it to Brazilian Portuguese  
+3. Write a professional confident English answer the candidate can read aloud (2-4 sentences)
+
+Respond ONLY in this exact format, nothing else:
+TRANSCRIPT: [transcription here]
+TRANSLATION: [portuguese translation here]
+RESPONSE: [english answer here]`
+          },
+          { inline_data: { mime_type: "audio/webm", data: base64 } }
+        ]
+      }]
+    };
+
+    await callGemini(body);
+  }
+
+  async function processManual() {
+    const question = document.getElementById('manualInput').value.trim();
+    if (!question) return;
+    document.getElementById('sendBtn').disabled = true;
+    setStatus('Gerando resposta com Gemini...');
+    setEmpty('transcriptText', 'Processando...');
+    setEmpty('translationText', 'Processando...');
+    setEmpty('responseText', 'Processando...');
+    document.getElementById('copyBtn').style.display = 'none';
+
+    const body = {
+      contents: [{
+        parts: [{
+          text: `You are a real-time interview assistant for a Brazilian candidate in an English job interview.
+
+The interviewer asked: "${question}"
+
+Respond ONLY in this exact format, nothing else:
+TRANSCRIPT: ${question}
+TRANSLATION: [translate the question above to Brazilian Portuguese]
+RESPONSE: [write a professional confident English answer the candidate can read aloud, 2-4 sentences]`
+        }]
+      }]
+    };
+
+    await callGemini(body);
+    document.getElementById('sendBtn').disabled = false;
+  }
+
+  async function callGemini(body) {
+    if (!getApiKey()) {
+      setStatus('Salve a chave Gemini no bloco acima primeiro.');
+      return;
+    }
+    try {
+      const res = await fetch(GEMINI_URL(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Erro na API');
+
+      const text = data.candidates[0].content.parts[0].text;
+      const transcript = extract(text, 'TRANSCRIPT');
+      const translation = extract(text, 'TRANSLATION');
+      const response = extract(text, 'RESPONSE');
+
+      setText('transcriptText', transcript || '—');
+      setText('translationText', translation || '—');
+      setText('responseText', response || '—');
+      if (response) document.getElementById('copyBtn').style.display = 'inline-block';
+      setStatus('Pronto ✓');
+    } catch(e) {
+      setStatus('Erro: ' + e.message);
+    }
+  }
+
+  function extract(text, label) {
+    const m = text.match(new RegExp(label + ':\\s*(.+?)(?=\\n[A-Z]+:|$)', 's'));
+    return m ? m[1].trim() : '';
+  }
+
+  function setText(id, val) { const el = document.getElementById(id); el.textContent = val; el.classList.remove('empty'); }
+  function setEmpty(id, val) { const el = document.getElementById(id); el.textContent = val; el.classList.add('empty'); }
+  function setStatus(msg) { document.getElementById('status').textContent = msg; }
+
+  function blobToBase64(blob) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result.split(',')[1]);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  function copyResponse() {
+    navigator.clipboard.writeText(document.getElementById('responseText').textContent).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copiado ✓';
+      setTimeout(() => btn.textContent = 'Copiar resposta', 2000);
+    });
+  }
+
+  document.getElementById('manualInput').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') processManual();
+  });
+  refreshKeyUi();
+</script>
+</body>
+</html>
